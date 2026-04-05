@@ -486,6 +486,8 @@ class ModManagerGUI:
         for item in self.tree.get_children():
             self.tree.delete(item)
         
+        # 重新获取数据
+        self.init_data()
         # 添加新数据
         for idx, mod in enumerate(self.manager.mod_list.values()):
             status = "✅ 已激活" if mod.is_activated else "❌ 未激活"
