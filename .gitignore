@@ -1,0 +1,7 @@
+*.pyc
+Mods/*
+data/config.json
+*.spec
+*.exe
+使用说明.txt
+.vscode/*
