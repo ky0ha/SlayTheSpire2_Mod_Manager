@@ -504,7 +504,7 @@ class ModManagerGUI:
             else:
                 tag = "normal"
             
-            item_id = self.tree.insert("", tk.END, values=values, tags=(tag,), iid=str(idx))
+            item_id = self.tree.insert("", tk.END, values=values, tags=(tag,), iid=mod.mod_name)
         
         # 配置标签样式
         self.tree.tag_configure("unknown", background='#3a2a2a', foreground='#ff9800')
@@ -533,8 +533,7 @@ class ModManagerGUI:
             deactivated_count = 0
             
             for item in selected_items:
-                mod_index = int(item)
-                mod = list(self.manager.mod_list.values())[mod_index]
+                mod = self.manager.mod_list[item]
                 if mod.is_activated:
                     activated_count += 1
                 else:
@@ -669,8 +668,7 @@ class ModManagerGUI:
         
         for item in selected_items:
             try:
-                mod_index = int(item)
-                mod = list(self.manager.mod_list.values())[mod_index]
+                mod = self.manager.mod_list[item]
                 
                 # 只激活未激活的Mod
                 if not mod.is_activated:
@@ -715,8 +713,7 @@ class ModManagerGUI:
         
         for item in selected_items:
             try:
-                mod_index = int(item)
-                mod = list(self.manager.mod_list.values())[mod_index]
+                mod = self.manager.mod_list[item]
                 
                 # 只停用已激活的Mod
                 if mod.is_activated:
@@ -768,8 +765,7 @@ class ModManagerGUI:
         # 获取选中的Mod列表
         selected_mods = []
         for item in selected_items:
-            mod_index = int(item)
-            mod = list(self.manager.mod_list.values())[mod_index]
+            mod = self.manager.mod_list[item]
             selected_mods.append(mod)
         
         # 说明文字
@@ -857,11 +853,10 @@ class ModManagerGUI:
             return
         
         item_id = item[0]
-        mod_index = int(item_id)
-        mod = list(self.manager.mod_list.values())[mod_index]
+        mod = self.manager.mod_list[item_id]
         
         # 创建编辑对话框
-        self.show_edit_description_dialog(mod, mod_index)
+        self.show_edit_description_dialog(mod, item_id)
     
     def show_edit_description_dialog(self, mod, mod_index):
         """显示编辑描述的对话框"""
