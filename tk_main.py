@@ -489,7 +489,8 @@ class ModManagerGUI:
         # 重新获取数据
         self.init_data()
         # 添加新数据
-        for idx, mod in enumerate(self.manager.mod_list.values()):
+        data = sorted(self.manager.mod_list.values(), key=lambda x: (not x.is_activated, x.mod_name))
+        for idx, mod in enumerate(data):
             status = "✅ 已激活" if mod.is_activated else "❌ 未激活"
             values = (mod.mod_name, mod.mod_desc or "无描述", status)
             
