@@ -149,7 +149,7 @@ class ModManagerGUI:
             response = requests.get(f"{API_BASE_URL}/get_versions", timeout=5)
             data = response.json()
             latest_version = data['major_version'] + "." + data['minor_version']
-            if latest_version != f"{MAJOR_VERSION}.{MINOR_VERSION}":
+            if float(MAJOR_VERSION) < float(data['major_version']) or (float(MAJOR_VERSION) == float(data['major_version']) and float(MINOR_VERSION) < float(data['minor_version'])):
                 if messagebox.askyesno("更新提示", f"发现新版本，是否更新到最新版本。"):
                     self.update_manager(latest_version)
         except Exception as e:
