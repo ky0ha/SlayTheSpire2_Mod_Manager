@@ -11,7 +11,7 @@ from pathlib import Path
 from mod_manager import Manager, Mod
 
 MAJOR_VERSION = "2.0"
-MINOR_VERSION = "1"
+MINOR_VERSION = "2"
 
 API_BASE_URL = "http://ky0ha.com:8000/api/slay_the_spire2"
 # API_BASE_URL = "http://localhost:8000/api/slay_the_spire2"
