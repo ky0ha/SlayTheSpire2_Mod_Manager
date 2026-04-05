@@ -1,0 +1,97 @@
+{
+    "DamageMeter": {
+        "mod_name": "DamageMeter",
+        "mod_desc": "伤害统计mod",
+        "mod_path": "Mods\\DamageMeter"
+    },
+    "IRnineIroncladReskin": {
+        "mod_name": "IRnineIroncladReskin",
+        "mod_desc": "铁血战士皮肤：铁血龙姬，皮肤+全卡面",
+        "mod_path": "Mods\\IRnineIroncladReskin"
+    },
+    "ModConfig": {
+        "mod_name": "ModConfig",
+        "mod_desc": "模组配置工具",
+        "mod_path": "Mods\\ModConfig"
+    },
+    "RegentCardsAnimeRework": {
+        "mod_name": "RegentCardsAnimeRework",
+        "mod_desc": "储君娘化卡面，不完整",
+        "mod_path": "Mods\\RegentCardsAnimeRework"
+    },
+    "RemoveMultiplayerPlayerLimit": {
+        "mod_name": "RemoveMultiplayerPlayerLimit",
+        "mod_desc": "移除多人游戏时，联机玩家数量的上限",
+        "mod_path": "Mods\\RemoveMultiplayerPlayerLimit"
+    },
+    "Rewind": {
+        "mod_name": "Rewind",
+        "mod_desc": "快速重开",
+        "mod_path": "Mods\\Rewind"
+    },
+    "SpeedX": {
+        "mod_name": "SpeedX",
+        "mod_desc": "超级加速，会影响出牌手感，酌情考虑",
+        "mod_path": "Mods\\SpeedX"
+    },
+    "奥契丝皮肤mod无卡面": {
+        "mod_name": "奥契丝皮肤mod无卡面",
+        "mod_desc": "骨妹皮肤美化，只有皮肤没有卡面",
+        "mod_path": "Mods\\奥契丝皮肤mod无卡面"
+    },
+    "迷迭香-储君皮肤ModV8": {
+        "mod_name": "迷迭香-储君皮肤ModV8",
+        "mod_desc": "储君皮肤美化：迷迭香，只有皮肤没有卡面",
+        "mod_path": "Mods\\迷迭香-储君皮肤ModV8"
+    },
+    "静默猎手瑶无卡面": {
+        "mod_name": "静默猎手瑶无卡面",
+        "mod_desc": "静默猎手美化，仅有皮肤没有卡面",
+        "mod_path": "Mods\\静默猎手瑶无卡面"
+    },
+    "typing": {
+        "mod_name": "typing",
+        "mod_desc": "功能性mod，支持聊天、标记卡牌、遗物、敌人、状态等",
+        "mod_path": "Mods\\typing"
+    },
+    "KaltsitNecrobinder": {
+        "mod_name": "KaltsitNecrobinder",
+        "mod_desc": "静默猎手凯尔希皮肤美化，只有皮肤没有卡面，卡的颜色和能量颜色会变为暗绿色",
+        "mod_path": "Mods\\KaltsitNecrobinder"
+    },
+    "间桐樱": {
+        "mod_name": "间桐樱",
+        "mod_desc": "没有测试到，应该是把塞牌的蛆换成了间桐樱",
+        "mod_path": "Mods\\间桐樱"
+    },
+    "卡面美化": {
+        "mod_name": "卡面美化",
+        "mod_desc": "卡面美化mod，包含了战士、猎人、机器人的部分卡牌的美化",
+        "mod_path": "Mods\\卡面美化"
+    },
+    "魅魔修女sfw": {
+        "mod_name": "魅魔修女sfw",
+        "mod_desc": "静默猎手魅魔修女皮肤美化，只有皮肤没有卡面",
+        "mod_path": "Mods\\魅魔修女sfw"
+    },
+    "ironcladSkin": {
+        "mod_name": "ironcladSkin",
+        "mod_desc": "铁血战士很涩的皮肤美化，只有皮肤没有卡面",
+        "mod_path": "Mods\\ironcladSkin"
+    },
+    "储君娘化": {
+        "mod_name": "储君娘化",
+        "mod_desc": "储君娘化皮肤美化，只有皮肤没有卡面",
+        "mod_path": "Mods\\储君娘化"
+    },
+    "储君娘化卡图": {
+        "mod_name": "储君娘化卡图",
+        "mod_desc": "储君娘化卡面，建议搭配储君娘化卡图，没细看但是卡面应该比 RegentCardsAnimeRework 多",
+        "mod_path": "Mods\\储君娘化卡图"
+    },
+    "鸡煲": {
+        "mod_name": "鸡煲",
+        "mod_desc": "鸡煲皮肤美化，只有皮肤没有卡面",
+        "mod_path": "Mods\\鸡煲"
+    }
+}
