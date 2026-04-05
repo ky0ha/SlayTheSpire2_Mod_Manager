@@ -497,6 +497,10 @@ class ModManagerGUI:
             # 为未记录mod添加特殊标记
             if mod.mod_name in self.unknown_list:
                 tag = "unknown"
+            elif mod.is_activated:
+                tag = "activated"
+            elif not mod.is_activated:
+                tag = "deactivated"
             else:
                 tag = "normal"
             
@@ -504,6 +508,8 @@ class ModManagerGUI:
         
         # 配置标签样式
         self.tree.tag_configure("unknown", background='#3a2a2a', foreground='#ff9800')
+        self.tree.tag_configure("activated", background=self.colors['bg'], foreground='#4caf50')
+        self.tree.tag_configure("deactivated", background=self.colors['bg'], foreground='#f44336')
         self.tree.tag_configure("normal", background=self.colors['bg'], foreground=self.colors['fg'])
         
         # 更新选择计数
