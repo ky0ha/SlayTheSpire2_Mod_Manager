@@ -208,3 +208,114 @@ class Manager:
             mod.deactivate(self.game_path)
         else:
             raise ValueError("游戏路径未设置，无法停用 mod。")
+
+    # ====== 配置槽管理功能 ======
+    def get_config_dir(self):
+        return Path('data') / 'mod_configs'
+
+    def list_config_slots(self):
+        """返回所有配置槽文件名和自定义名称"""
+        config_dir = self.get_config_dir()
+        config_dir.mkdir(parents=True, exist_ok=True)
+        slots = []
+        for f in config_dir.glob('*.json'):
+            try:
+                with open(f, 'r', encoding='utf-8') as fp:
+                    data = json.load(fp)
+                slots.append({'filename': f.name, 'name': data.get('name', f.stem)})
+            except Exception:
+                continue
+        return slots
+
+    def save_config_slot(self, slot_name):
+        """保存当前激活模组到指定槽位（自定义名称）"""
+        config_dir = self.get_config_dir()
+        config_dir.mkdir(parents=True, exist_ok=True)
+        slot_file = config_dir / f'{slot_name}.json'
+        activated_mods = [m.mod_name for m in self.mod_list.values() if m.is_activated]
+        data = {
+            'name': slot_name,
+            'mods': activated_mods
+        }
+        with open(slot_file, 'w', encoding='utf-8') as fp:
+            json.dump(data, fp, ensure_ascii=False, indent=2)
+
+    def load_config_slot(self, slot_name):
+        """应用指定槽位配置，自动激活/停用模组"""
+        config_dir = self.get_config_dir()
+        slot_file = config_dir / f'{slot_name}.json'
+        if not slot_file.exists():
+            raise FileNotFoundError(f'配置槽 {slot_name} 不存在')
+        with open(slot_file, 'r', encoding='utf-8') as fp:
+            data = json.load(fp)
+        target_mods = set(data.get('mods', []))
+        # 先全部停用
+        for m in self.mod_list.values():
+            if m.is_activated and m.mod_name not in target_mods:
+                self.deactivate_mod(m)
+        # 激活目标
+        for m in self.mod_list.values():
+            if not m.is_activated and m.mod_name in target_mods:
+                self.activate_mod(m)
+        return target_mods
+
+    def rename_config_slot(self, old_name, new_name):
+        config_dir = self.get_config_dir()
+        old_file = config_dir / f'{old_name}.json'
+        new_file = config_dir / f'{new_name}.json'
+        if not old_file.exists():
+            raise FileNotFoundError(f'配置槽 {old_name} 不存在')
+        old_file.rename(new_file)
+        # 更新内部name字段
+        with open(new_file, 'r+', encoding='utf-8') as fp:
+            data = json.load(fp)
+            data['name'] = new_name
+            fp.seek(0)
+            json.dump(data, fp, ensure_ascii=False, indent=2)
+            fp.truncate()
+
+    def delete_config_slot(self, slot_name):
+        config_dir = self.get_config_dir()
+        slot_file = config_dir / f'{slot_name}.json'
+        if slot_file.exists():
+            slot_file.unlink()
+
+    def export_config_slot(self, slot_name):
+        """导出指定槽为字符串（json字符串base64）"""
+        import base64
+        config_dir = self.get_config_dir()
+        slot_file = config_dir / f'{slot_name}.json'
+        if not slot_file.exists():
+            raise FileNotFoundError(f'配置槽 {slot_name} 不存在')
+        with open(slot_file, 'r', encoding='utf-8') as fp:
+            data = json.load(fp)
+        raw = json.dumps(data, ensure_ascii=False)
+        b64 = base64.b64encode(raw.encode('utf-8')).decode('utf-8')
+        return b64
+
+    def import_config_slot(self, b64str, slot_name=None):
+        """导入配置字符串为槽，slot_name可自定义"""
+        import base64
+        try:
+            raw = base64.b64decode(b64str.encode('utf-8')).decode('utf-8')
+            data = json.loads(raw)
+        except Exception as e:
+            raise ValueError('配置字符串格式错误')
+        if not slot_name:
+            slot_name = data.get('name', '导入配置')
+        config_dir = self.get_config_dir()
+        config_dir.mkdir(parents=True, exist_ok=True)
+        slot_file = config_dir / f'{slot_name}.json'
+        # 防止覆盖
+        if slot_file.exists():
+            raise FileExistsError(f'配置槽 {slot_name} 已存在')
+        with open(slot_file, 'w', encoding='utf-8') as fp:
+            json.dump({'name': slot_name, 'mods': data.get('mods', [])}, fp, ensure_ascii=False, indent=2)
+        return slot_name, set(data.get('mods', []))
+
+    def get_missing_mods(self, mod_names):
+        """返回本地缺失的模组名列表"""
+        local_mods = set(self.mod_list.keys())
+        return [m for m in mod_names if m not in local_mods]
+
+    # 下载缺失模组的逻辑建议由GUI层调用已有的下载方法

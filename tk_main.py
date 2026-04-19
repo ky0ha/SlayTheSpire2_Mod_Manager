@@ -1,3 +1,4 @@
+import glob
 import json
 import os
 import requests
@@ -7,11 +8,12 @@ import time
 import tkinter as tk
 import zipfile
 from tkinter import ttk, messagebox, scrolledtext
+from tkinter import simpledialog
 from pathlib import Path
 from mod_manager import Manager, Mod
 
 MAJOR_VERSION = "2.0"
-MINOR_VERSION = "2"
+MINOR_VERSION = "3"
 
 API_BASE_URL = "http://ky0ha.com:8000/api/slay_the_spire2"
 # API_BASE_URL = "http://localhost:8000/api/slay_the_spire2"
@@ -37,6 +39,9 @@ class ModManagerGUI:
         
         # 绑定窗口关闭事件
         self.root.protocol("WM_DELETE_WINDOW", self.on_closing)
+        
+        # 检查待更新的文件
+        self.check_pending_updates()
         
         # 检查更新
         self.check_for_updates()
@@ -154,19 +159,42 @@ class ModManagerGUI:
                     self.update_manager(latest_version)
         except Exception as e:
             print(f"检查更新失败: {e}")
+    
+    def check_pending_updates(self):
+        """检查待更新的文件"""
+        zip_files = glob.glob("mod_manager_*.zip")
+        if zip_files:
+            zip_path = zip_files[0]  # 假设只有一个
+            try:
+                with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+                    zip_ref.extractall('.')
+                os.remove(zip_path)
+                messagebox.showinfo("更新完成", "程序已更新到最新版本！")
+            except Exception as e:
+                print(f"应用待更新失败: {e}")
+                # 如果失败，保留 ZIP 文件，下次再试
 
     def update_manager(self, version: str):
         """更新管理器"""
         try:
             response = requests.get(f"{API_BASE_URL}/get_new_manager/{version}", timeout=5)
             if response.status_code == 200:
-                with open(f"mod_manager_{version}.zip", "wb") as file:
+                zip_path = f"mod_manager_{version}.zip"
+                with open(zip_path, "wb") as file:
                     file.write(response.content)
                 
-                if messagebox.askyesno("更新下载完成", f"最新版本的管理器已下载完成，是否现在安装？（安装成功后会自动重启程序）"):
-                    # 解压并替换当前文件，同时等 5 秒后自动重启
-                    subprocess.Popen(["powershell", "-Command", f"Expand-Archive -Path mod_manager_{version}.zip -DestinationPath . -Force; Start-Sleep -Seconds 5; Start-Process -FilePath SlayTheSpire2_ModManager.exe; Exit"])
-                    self.root.destroy()
+                if messagebox.askyesno("更新下载完成", f"最新版本的管理器已下载完成，是否现在安装？（安装完成后需要手动重新启动程序）"):
+                    try:
+                        # 使用 zipfile 解压并覆盖文件
+                        with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+                            zip_ref.extractall('.')
+                        
+                        # 删除 zip 文件
+                        os.remove(zip_path)
+                        messagebox.showinfo("更新完成", "更新已完成！请手动重新启动程序以应用更新。")
+                    except Exception as e:
+                        # 如果解压失败（比如文件被锁定），保留 ZIP 文件
+                        messagebox.showerror("更新失败", f"解压过程中出错: {e}\n更新文件已下载，请重启程序以应用更新。")
             else:
                 messagebox.showerror("更新失败", "无法下载最新版本的管理器。")
         except Exception as e:
@@ -387,6 +415,9 @@ class ModManagerGUI:
     
     def init_mod_list(self):
         """初始化Mod列表"""
+        # 创建 Mods 文件夹
+        os.makedirs("Mods", exist_ok=True)
+        
         self.manager.load_mod_list()
         # 过滤掉不存在于 Mods 文件夹的 mod
         existing_mods = {}
@@ -413,29 +444,291 @@ class ModManagerGUI:
         if self.manager.game_path is None:
             self.root.after(100, self.show_game_path_dialog)
     
+
     def create_info_bar(self):
         """创建顶部信息栏"""
         info_frame = tk.Frame(self.root, bg=self.colors['bg'])
         info_frame.pack(fill=tk.X, padx=10, pady=10)
-        
         # 信息标签
         info_text = f"📦 已找到 {self.mod_amount} 个 Mod"
         if self.unknown_list:
             info_text += f" | ⚠️ {len(self.unknown_list)} 个未记录的Mod"
-        
         info_label = ttk.Label(info_frame, text=info_text, style="Header.TLabel")
         info_label.pack(side=tk.LEFT)
-        
         # 选择提示
-        select_label = ttk.Label(info_frame, text="💡 提示: 按住 Ctrl 或 Shift 可多选", 
-                                 style="Custom.TLabel")
+        select_label = ttk.Label(info_frame, text="💡 提示: 按住 Ctrl 或 Shift 可多选", style="Custom.TLabel")
         select_label.pack(side=tk.LEFT, padx=20)
-        
         # 游戏路径显示
         if self.manager.game_path:
             path_text = f"🎮 游戏路径: {self.manager.game_path}"
             path_label = ttk.Label(info_frame, text=path_text, style="Custom.TLabel")
             path_label.pack(side=tk.RIGHT, padx=10)
+
+    def show_config_manager_window(self):
+        """弹出配置管理窗口"""
+        win = tk.Toplevel(self.root)
+        win.title("模组配置管理")
+        win.geometry("600x400")
+        self.center_window(win, 600, 400)
+        win.configure(bg=self.colors['bg'])
+
+        # 标题
+        title = ttk.Label(win, text="模组配置槽（最多5个，可自定义名称）", style="Header.TLabel")
+        title.pack(pady=10)
+
+        # 配置槽列表区
+        slot_frame = tk.Frame(win, bg=self.colors['bg'])
+        slot_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
+
+        self.refresh_config_slot_list(slot_frame, win)
+
+        # 底部操作区
+        btn_frame = tk.Frame(win, bg=self.colors['bg'])
+        btn_frame.pack(fill=tk.X, pady=10)
+        save_btn = ttk.Button(btn_frame, text="保存当前为新配置", command=lambda: self.save_new_config_slot(slot_frame, win), style="Success.TButton")
+        save_btn.pack(side=tk.LEFT, padx=5)
+        import_btn = ttk.Button(btn_frame, text="导入配置字符串", command=lambda: self.import_config_slot_dialog(slot_frame, win), style="Custom.TButton")
+        import_btn.pack(side=tk.LEFT, padx=5)
+
+    def refresh_config_slot_list(self, slot_frame, win):
+        """刷新配置槽列表显示"""
+        for widget in slot_frame.winfo_children():
+            widget.destroy()
+        slots = self.manager.list_config_slots()
+        for i, slot in enumerate(slots):
+            row = tk.Frame(slot_frame, bg=self.colors['bg'])
+            row.pack(fill=tk.X, pady=2)
+            name_var = tk.StringVar(value=slot['name'])
+            name_entry = tk.Entry(row, textvariable=name_var, width=18, font=('微软雅黑', 10))
+            name_entry.pack(side=tk.LEFT, padx=5)
+            # 应用
+            apply_btn = ttk.Button(row, text="应用", command=lambda n=slot['name']: self.apply_config_slot(n, win), style="Success.TButton")
+            apply_btn.pack(side=tk.LEFT, padx=2)
+            # 导出
+            export_btn = ttk.Button(row, text="导出", command=lambda n=slot['name']: self.export_config_slot_dialog(n), style="Custom.TButton")
+            export_btn.pack(side=tk.LEFT, padx=2)
+            # 重命名
+            rename_btn = ttk.Button(row, text="重命名", command=lambda old=slot['name'], var=name_var: self.rename_config_slot(old, var.get(), slot_frame, win), style="Custom.TButton")
+            rename_btn.pack(side=tk.LEFT, padx=2)
+            # 删除
+            del_btn = ttk.Button(row, text="删除", command=lambda n=slot['name']: self.delete_config_slot(n, slot_frame, win), style="Danger.TButton")
+            del_btn.pack(side=tk.LEFT, padx=2)
+
+    def save_new_config_slot(self, slot_frame, win):
+        """保存当前激活配置为新槽"""
+        slots = self.manager.list_config_slots()
+        if len(slots) >= 5:
+            messagebox.showwarning("上限", "最多只能保存5个配置槽！")
+            return
+        name = simpledialog.askstring("新配置名称", "请输入新配置槽名称：", parent=win)
+        if not name:
+            return
+        try:
+            self.manager.save_config_slot(name)
+            self.refresh_config_slot_list(slot_frame, win)
+            messagebox.showinfo("成功", f"已保存当前激活模组为配置：{name}", parent=win)
+            # 修复：保存后将当前配置窗口（如import_win）提升到前台，防止被主界面遮挡
+            try:
+                top_win = slot_frame.winfo_toplevel()
+                top_win.lift()
+                top_win.focus_force()
+            except Exception:
+                pass
+        except Exception as e:
+            messagebox.showerror("错误", str(e), parent=win)
+
+    def apply_config_slot(self, slot_name, win):
+        """应用配置槽，自动检测缺失模组并下载安装，下载完成后自动应用"""
+        win.destroy()
+        try:
+            config_dir = self.manager.get_config_dir()
+            slot_file = config_dir / f'{slot_name}.json'
+            with open(slot_file, 'r', encoding='utf-8') as fp:
+                data = json.load(fp)
+            target_mods = set(data.get('mods', []))
+            missing_mods = self.manager.get_missing_mods(target_mods)
+            if missing_mods:
+                if not messagebox.askyesno("缺失模组", f"有{len(missing_mods)}个模组本地不存在，是否自动下载安装？\n" + "\n".join(missing_mods)):
+                    return
+                server_mods = self.get_mods_from_server()
+                # 弹出下载窗口并自动应用配置
+                self.show_auto_download_and_apply_window(missing_mods, server_mods, slot_name, win)
+                return
+            # 无缺失，直接应用
+            self.manager.load_config_slot(slot_name)
+            self.refresh_treeview()
+            messagebox.showinfo("应用成功", f"已应用配置：{slot_name}")
+        except Exception as e:
+            messagebox.showerror("错误", str(e))
+
+    def show_auto_download_and_apply_window(self, mod_names, server_mods, slot_name, parent_win):
+        """弹出下载窗口，下载完成后自动应用配置并关闭窗口"""
+        window = tk.Toplevel(self.root)
+        window.title("自动下载缺失模组")
+        window.geometry("600x400")
+        self.center_window(window, 600, 400)
+        window.configure(bg=self.colors['bg'])
+        # 标题
+        title = ttk.Label(window, text="正在自动下载缺失模组...", style="Header.TLabel")
+        title.pack(pady=10)
+        # 下载列表区
+        tree_frame = tk.Frame(window, bg=self.colors['bg'])
+        tree_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        v_scrollbar = ttk.Scrollbar(tree_frame)
+        v_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        columns = ("模组名", "状态")
+        tree = ttk.Treeview(tree_frame, columns=columns, show="headings",
+                            yscrollcommand=v_scrollbar.set,
+                            style="Custom.Treeview",
+                            selectmode="none")
+        tree.heading("模组名", text="模组名")
+        tree.heading("状态", text="状态")
+        tree.column("模组名", width=200, anchor="center")
+        tree.column("状态", width=200, anchor="center")
+        tree.pack(fill=tk.BOTH, expand=True)
+        v_scrollbar.config(command=tree.yview)
+        # 填充数据
+        for mod_name in mod_names:
+            tree.insert("", tk.END, values=(mod_name, "等待下载"), iid=mod_name)
+        # 禁用关闭按钮
+        window.protocol("WM_DELETE_WINDOW", lambda: None)
+        # 启动线程下载并自动应用
+        def download_and_apply():
+            self.perform_downloads_with_callback(mod_names, server_mods, tree, lambda: self._after_auto_download_apply(slot_name, window, parent_win))
+        threading.Thread(target=download_and_apply, daemon=True).start()
+
+    def perform_downloads_with_callback(self, mod_names, server_mods, tree, callback):
+        """和perform_downloads类似，但支持下载完成后回调"""
+        downloaded_mods = []
+        for mod_name in mod_names:
+            self.update_tree_status(tree, mod_name, "下载中...")
+            try:
+                response = requests.get(f"{API_BASE_URL}/get_mod/{mod_name}", timeout=10)
+                if response.status_code == 200:
+                    with open(os.path.join("Mods", f"{mod_name}.zip"), "wb") as file:
+                        file.write(response.content)
+                    downloaded_mods.append(mod_name)
+                    self.update_tree_status(tree, mod_name, "下载完成")
+                else:
+                    self.update_tree_status(tree, mod_name, "下载失败")
+            except Exception as e:
+                self.update_tree_status(tree, mod_name, f"下载失败: {str(e)[:15]}")
+        # 解压
+        for mod_name in downloaded_mods:
+            self.update_tree_status(tree, mod_name, "解压中...")
+            try:
+                with zipfile.ZipFile(os.path.join("Mods", f"{mod_name}.zip"), 'r') as zip_ref:
+                    zip_ref.extractall(os.path.join("Mods", mod_name))
+                os.remove(os.path.join("Mods", f"{mod_name}.zip"))
+                if server_mods and mod_name in server_mods:
+                    mod_desc = server_mods[mod_name].get('mod_desc', '')
+                    mod_path = Path("Mods") / mod_name
+                    new_mod = Mod(mod_name, mod_desc, mod_path)
+                    self.manager.dump_mod(new_mod)
+                self.update_tree_status(tree, mod_name, "安装完成")
+            except Exception as e:
+                self.update_tree_status(tree, mod_name, f"解压失败: {str(e)[:15]}")
+        # 刷新主界面
+        self.root.after(0, self.refresh_mod_list)
+        # 下载完成后回调
+        if callback:
+            self.root.after(500, callback)
+
+    def _after_auto_download_apply(self, slot_name, window, parent_win):
+        try:
+            self.manager.load_config_slot(slot_name)
+            self.refresh_treeview()
+            window.destroy()
+            messagebox.showinfo("应用成功", f"缺失模组已下载并应用配置：{slot_name}")
+        except Exception as e:
+            window.destroy()
+            messagebox.showerror("错误", f"下载完成但应用配置失败：{e}")
+
+    def rename_config_slot(self, old_name, new_name, slot_frame, win):
+        if not new_name or old_name == new_name:
+            return
+        try:
+            self.manager.rename_config_slot(old_name, new_name)
+            self.refresh_config_slot_list(slot_frame, win)
+            messagebox.showinfo("重命名成功", f"已重命名为：{new_name}")
+        except Exception as e:
+            messagebox.showerror("错误", str(e))
+
+    def delete_config_slot(self, slot_name, slot_frame, win):
+        # 既然解决不了层级问题那就直接关掉
+        win.destroy()
+        if not messagebox.askyesno("确认", f"确定要删除配置槽：{slot_name}？"):
+            return
+        try:
+            self.manager.delete_config_slot(slot_name)
+            # self.refresh_config_slot_list(slot_frame, win)
+        except Exception as e:
+            messagebox.showerror("错误", str(e))
+
+    def export_config_slot_dialog(self, slot_name):
+        try:
+            b64 = self.manager.export_config_slot(slot_name)
+            # 弹窗显示字符串
+            export_win = tk.Toplevel(self.root)
+            export_win.title(f"导出配置 - {slot_name}")
+            export_win.geometry("500x200")
+            self.center_window(export_win, 500, 200)
+            export_win.configure(bg=self.colors['bg'])
+            label = ttk.Label(export_win, text="请复制下方配置字符串，可分享给他人：", style="Custom.TLabel")
+            label.pack(pady=10)
+            text = tk.Text(export_win, height=5, wrap=tk.WORD)
+            text.insert(tk.END, b64)
+            text.pack(fill=tk.BOTH, expand=True, padx=10)
+            text.config(state='disabled')
+            btn = ttk.Button(export_win, text="关闭", command=export_win.destroy, style="Custom.TButton")
+            btn.pack(pady=10)
+        except Exception as e:
+            messagebox.showerror("错误", str(e))
+
+    def import_config_slot_dialog(self, slot_frame, win):
+        win.destroy()
+        import_win = tk.Toplevel(self.root)
+        import_win.title("导入配置字符串")
+        import_win.geometry("500x250")
+        self.center_window(import_win, 500, 250)
+        import_win.configure(bg=self.colors['bg'])
+        import_win.transient(self.root)
+        import_win.grab_set()
+        import_win.attributes('-topmost', True)  # 保持最前
+
+        label = ttk.Label(import_win, text="请粘贴配置字符串：", style="Custom.TLabel")
+        label.pack(pady=10)
+        text = tk.Text(import_win, height=5, wrap=tk.WORD)
+        text.pack(fill=tk.BOTH, expand=True, padx=10)
+
+        def do_import():
+            b64 = text.get("1.0", tk.END).strip()
+            if not b64:
+                return
+            try:
+                slot_name, mod_names = self.manager.import_config_slot(b64)
+                self.refresh_config_slot_list(slot_frame, win)
+                messagebox.showinfo("导入成功", f"已导入配置：{slot_name}\n如需应用请点击“应用”按钮", parent=import_win)
+                import_win.destroy()
+            except Exception as e:
+                messagebox.showerror("错误", str(e), parent=import_win)
+            finally:
+                # 再次提升窗口，防止被主窗口遮挡
+                if import_win.winfo_exists():
+                    import_win.lift()
+                    import_win.focus_force()
+                    import_win.attributes('-topmost', True)
+
+        def close_import_win():
+            import_win.attributes('-topmost', False)
+            import_win.destroy()
+            self.root.lift()
+            self.root.focus_force()
+
+        btn = ttk.Button(import_win, text="导入", command=do_import, style="Success.TButton")
+        btn.pack(pady=10)
+        close_btn = ttk.Button(import_win, text="关闭", command=close_import_win, style="Custom.TButton")
+        close_btn.pack()
     
     def create_treeview(self):
         """创建Mod列表表格"""
@@ -618,12 +911,18 @@ class ModManagerGUI:
         right_frame = tk.Frame(bottom_frame, bg=self.colors['bg'])
         right_frame.pack(side=tk.RIGHT)
         
+        # 模组配置管理按钮
+        config_btn = ttk.Button(right_frame, text="🗂️ 模组配置管理",
+                       command=self.show_config_manager_window,
+                       style="Custom.TButton")
+        config_btn.pack(side=tk.RIGHT, padx=5)
+
         # 设置游戏路径按钮
         path_btn = ttk.Button(right_frame, text="📁 设置游戏路径",
-                             command=self.show_game_path_dialog,
-                             style="Custom.TButton")
+                     command=self.show_game_path_dialog,
+                     style="Custom.TButton")
         path_btn.pack(side=tk.RIGHT, padx=5)
-        
+
         # 状态标签（右侧）
         self.status_label = ttk.Label(right_frame, text="就绪", style="Custom.TLabel")
         self.status_label.pack(side=tk.RIGHT, padx=10)
